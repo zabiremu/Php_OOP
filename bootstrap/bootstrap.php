@@ -2,32 +2,34 @@
 
 declare(strict_types=1);
 
-define("BASE_PATH", dirname(__DIR__));
+// 1. Path Constants
+defined('BASE_PATH')   || define('BASE_PATH', dirname(__DIR__));
+defined('APP_PATH')    || define('APP_PATH', BASE_PATH . '/app');
+defined('CONFIG_PATH') || define('CONFIG_PATH', BASE_PATH . '/config');
+defined('PUBLIC_PATH') || define('PUBLIC_PATH', BASE_PATH . '/public');
 
-define("APP_PATH", BASE_PATH . "/app");
+// 2. Load Helpers (env(), config())
+require_once __DIR__ . '/helpers.php';
 
-define("CONFIG_PATH", BASE_PATH . "/config");
-
-define("PUBLIC_PATH", BASE_PATH . "/public");
-
-$envFile = BASE_PATH . "/.env";
+// 3. Load .env into $_ENV, $_SERVER, and getenv()
+$envFile = BASE_PATH . '/.env';
 
 if (is_file($envFile)) {
     if (!is_readable($envFile)) {
-        throw new RuntimeException("Environment file is not readable: " . $envFile);
+        throw new RuntimeException('Environment file is not readable: ' . $envFile);
     }
 
     $envValues = parse_ini_file($envFile, false, INI_SCANNER_RAW);
 
-
     if ($envValues === false) {
-        throw new RuntimeException("Unable to parse the environment file: " . $envFile);
+        throw new RuntimeException('Unable to parse the environment file: ' . $envFile);
     }
+
     foreach ($envValues as $name => $value) {
         if (!is_string($value)) {
-            throw new RuntimeException("Invalid environment value for: " . $name);
+            throw new RuntimeException('Invalid environment value for: ' . $name);
         }
-       
+
         if (
             getenv($name) !== false
             || array_key_exists($name, $_ENV)
@@ -38,32 +40,37 @@ if (is_file($envFile)) {
 
         $_ENV[$name] = $value;
         $_SERVER[$name] = $value;
-        putenv($name . "=" . $value);
+        putenv($name . '=' . $value);
     }
 }
 
-if(session_status() === PHP_SESSION_NONE){
+// 4. Start Session (for HTTP requests)
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$autoload = BASE_PATH . "/vendor/autoload.php";
+// 5. Load Composer & App Folder Autoloader (PSR-4: App\ -> app/)
+$autoload = BASE_PATH . '/vendor/autoload.php';
 
 if (is_file($autoload)) {
     require_once $autoload;
 }
 
-$appConfig = CONFIG_PATH . "/config.php"; 
-spl_autoload_register(function ($class) {
-    $class = str_replace('\\', '/', $class);
-    $file = APP_PATH . '/' . $class . '.php';
+spl_autoload_register(static function (string $class): void {
+    $relativeClass = str_starts_with($class, 'App\\')
+        ? substr($class, 4)
+        : $class;
 
-    if (file_exists($file)) {
+    $file = APP_PATH . '/' . str_replace('\\', '/', $relativeClass) . '.php';
+
+    if (is_file($file)) {
         require_once $file;
     }
 });
 
-if (file_exists($appConfig)) {
+// 6. Load Application Config
+$appConfig = CONFIG_PATH . '/config.php';
+
+if (is_file($appConfig)) {
     $GLOBALS['config'] = require $appConfig;
 }
-
-
