@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'app_name' => 'My App',
+    'app_name' => env('APP_NAME'),
     'app_version' => '1.0.0',
     'app_description' => 'A simple PHP application',
     'app_author' => 'Zabir Raihan',
