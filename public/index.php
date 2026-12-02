@@ -1,4 +1,7 @@
 <?php 
 
+require_once dirname(__DIR__) . '/bootstrap/bootstrap.php';
 
-echo "Hello World";
+
+
+echo date("Y-m-d H:i:s");
