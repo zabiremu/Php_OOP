@@ -3,12 +3,17 @@
 declare(strict_types=1);
 
 // 1. Path Constants
-defined('BASE_PATH')   || define('BASE_PATH', dirname(__DIR__));
-defined('APP_PATH')    || define('APP_PATH', BASE_PATH . '/app');
-defined('CONFIG_PATH') || define('CONFIG_PATH', BASE_PATH . '/config');
-defined('PUBLIC_PATH') || define('PUBLIC_PATH', BASE_PATH . '/public');
+defined('BASE_PATH')      || define('BASE_PATH', dirname(__DIR__));
+defined('APP_PATH')       || define('APP_PATH', BASE_PATH . '/app');
+defined('CONFIG_PATH')    || define('CONFIG_PATH', BASE_PATH . '/config');
+defined('PUBLIC_PATH')    || define('PUBLIC_PATH', BASE_PATH . '/public');
+defined('RESOURCES_PATH') || define('RESOURCES_PATH', BASE_PATH . '/resources');
+defined('VIEWS_PATH')     || define('VIEWS_PATH', RESOURCES_PATH . '/views');
+defined('ROUTES_PATH')    || define('ROUTES_PATH', BASE_PATH . '/routes');
+defined('STORAGE_PATH')   || define('STORAGE_PATH', BASE_PATH . '/storage');
+defined('LOGS_PATH')      || define('LOGS_PATH', STORAGE_PATH . '/logs');
 
-// 2. Load Helpers (env(), config())
+// 2. Load Helpers (env(), config(), view(), e(), base_path())
 require_once __DIR__ . '/helpers.php';
 
 // 3. Load .env into $_ENV, $_SERVER, and getenv()
@@ -68,9 +73,16 @@ spl_autoload_register(static function (string $class): void {
     }
 });
 
-// 6. Load Application Config
+// 6. Load Application Config & Runtime Defaults
 $appConfig = CONFIG_PATH . '/config.php';
 
 if (is_file($appConfig)) {
     $GLOBALS['config'] = require $appConfig;
+}
+
+date_default_timezone_set((string) config('timezone', 'UTC'));
+
+if (is_dir(LOGS_PATH) && is_writable(LOGS_PATH)) {
+    ini_set('log_errors', '1');
+    ini_set('error_log', LOGS_PATH . '/php_errors.log');
 }
